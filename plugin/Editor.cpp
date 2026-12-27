@@ -61,11 +61,47 @@ void Handle::mouseDrag (const MouseEvent& e)
     if (! isEnabled() || dragging || e.getDistanceFromDragStart() < 6 || make == nullptr) return;
     dragging = true; if (const auto f = make(); f.existsAsFile()) DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
 }
+File ReedEditor::manualFor (const File& program)
+{
+    const String name ("Blown Reed Manual.pdf"); for (auto& f : { program.getSiblingFile (name), program.getParentDirectory().getSiblingFile ("Resources").getChildFile (name) }) if (f.existsAsFile()) return f;
+    return {};
+}
+void ReedEditor::openManual()
+{
+    const auto f = manualFor (File::getSpecialLocation (File::currentExecutableFile));
+    if (f == File() || ! f.startAsProcess()) AlertWindow::showMessageBoxAsync (MessageBoxIconType::InfoIcon, "Blown Reed", "The manual could not be opened. It is \"Blown Reed Manual.pdf\", which came with the plugin.");
+}
 File ReedEditor::inDocuments() const { return File::getSpecialLocation (File::userDocumentsDirectory).getChildFile ("Blown Reed").getNonexistentChildFile ("Phrase " + Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S"), ".wav"); }
 void ReedEditor::save()
 {
     chooser = std::make_unique<FileChooser> ("Save the last phrase", inDocuments(), "*.wav");
     chooser->launchAsync (FileBrowserComponent::saveMode | FileBrowserComponent::canSelectFiles | FileBrowserComponent::warnAboutOverwriting, [this] (const FileChooser& c) { const auto f = c.getResult(); if (f != File() && ! p.writeWav (f.withFileExtension ("wav"))) AlertWindow::showMessageBoxAsync (MessageBoxIconType::WarningIcon, "Blown Reed", "That file could not be written."); });
+}
+
+void Tag::paintButton (Graphics& g, bool over, bool down)
+{
+    const auto r = getLocalBounds().toFloat().reduced (1); g.setColour (paper ? Colour (over ? 0xffd9c9a0 : 0xffe6dcc2) : Colours::black.withAlpha (over ? 0.2f : 0.45f)); g.fillRoundedRectangle (r, 4); g.setColour (paper ? art::red : art::gilt.withAlpha (over ? 1.0f : 0.75f)); g.drawRoundedRectangle (r, 4, hasKeyboardFocus (true) ? 2.0f : 1.0f);
+    g.setFont (art::face (12)); const auto t = r.translated (0, down ? 1.0f : 0.0f); if (paper) { g.setColour (art::ink); g.drawText (getButtonText(), t, Justification::centred); } else art::gold (g, getButtonText(), t, Justification::centred);
+}
+
+struct Source { const char* title; const char* gave; const char* page; };
+static const Source sources[] = {
+    { "WikiDelia: Radio Scotland interview", "Her own account of the reedy sound, to John Cavanagh, in the late 1990s", "https://wikidelia.net/wiki/Radio_Scotland_interview" },
+    { "WikiDelia: Blue Veils and Golden Sands", "How the piece was made, and for whom", "https://wikidelia.net/wiki/Blue_Veils_and_Golden_Sands" } };
+About::About() { setTitle ("About Blown Reed"); setDescription ("In tribute to Delia Derbyshire, who took all the bass out of square waves to make a high, slow, reedy sound."); setWantsKeyboardFocus (true); setFocusContainerType (FocusContainerType::keyboardFocusContainer); for (auto& x : sources) addAndMakeVisible (links.add (new Link (x.title, x.page))); addAndMakeVisible (done); done.onClick = [this] { close(); }; }
+void About::show() { setVisible (true); toFront (false); if (isShowing()) done.grabKeyboardFocus(); }
+bool About::keyPressed (const KeyPress& k) { if (k == KeyPress::escapeKey) close(); return true; }
+void About::resized() { const auto r = card(); for (int i = 0; i < links.size(); ++i) links[i]->setBounds (roundToInt (r.getX() + 54), roundToInt (source (i)), 552, 20); done.setBounds (r.toNearestInt().removeFromBottom (72).withSizeKeepingCentre (96, 28)); }
+void About::paint (Graphics& g)
+{
+    g.fillAll (Colours::black.withAlpha (0.62f)); auto r = card(); for (int k = 6; k > 0; --k) { g.setColour (Colours::black.withAlpha (0.1f)); g.fillRoundedRectangle (r.translated (0, 1.5f * (float) k).expanded ((float) k), 5); }
+    g.setColour (Colour (0xfff6ecd2)); g.fillRoundedRectangle (r, 3); g.setColour (art::red); g.drawRect (r.reduced (10), 1.5f); g.drawRect (r.reduced (14), 0.6f);
+    const auto line = [&] (const String& t, float y, float high, Font f, Colour c) { g.setFont (f); g.setColour (c); g.drawFittedText (t, Rectangle<float> (r.getX() + 56, y, r.getWidth() - 112, high).toNearestInt(), Justification::topLeft, 5, 1.0f); };
+    line ("Blown Reed", r.getY() + 34, 34, art::face (24, true), art::ink); line ("Version " JucePlugin_VersionString, r.getY() + 68, 18, art::face (11), art::pencil);
+    line ("In tribute to Delia Derbyshire of the BBC Radiophonic Workshop, who put square waves through every filter she could find, to take out all the bass, and was left with a high, slow, reedy sound.", r.getY() + 98, 66, art::face (14, false, true), art::ink);
+    line ("It was for Blue Veils and Golden Sands: camels seen far off, crossing a desert. Hers came from valve oscillators. This one starts from a blown reed, and takes the bass away in the same spirit.", r.getY() + 172, 40, art::face (12), art::ink); line ("Where this was learned", r.getY() + 232, 20, art::face (13, true), art::red);
+    for (int i = 0; i < links.size(); ++i) line (String (sources[i].gave) + ".", source (i) + 20, 18, art::face (11), art::pencil);
+    line (String::fromUTF8 ("Copyright \xc2\xa9 2026 Stephen Hobley. Free software, with no warranty, under the GNU Affero General Public License, version 3. An independent tribute, not made or endorsed by the BBC."), r.getBottom() - 100, 34, art::face (10.5f), art::pencil);
 }
 
 // The controls.
@@ -103,19 +139,21 @@ ReedEditor::ReedEditor (ReedProcessor& q) : AudioProcessorEditor (q), instrument
     content.addAndMakeVisible (keeper); keeper.setBounds (706, 288, 116, 28); keeper.setTooltip ("Puts everything you have set on the first empty card. It is saved with the song"); keeper.onClick = [this] { for (int i = 0; i < ReedProcessor::stores; ++i) if (! p.kept (i)) { p.keep (i); break; } };
     content.addAndMakeVisible (handle); handle.setBounds (834, 249, 244, 34); handle.setMouseCursor (MouseCursor::DraggingHandCursor); handle.setRepaintsOnMouseActivity (true); handle.setTooltip ("Drag from here to a track or a folder: the last phrase you played, breath and all, with the sound as it is now. A phrase ends when no key has been down for two seconds. The file is kept in Documents, Blown Reed"); handle.make = [this] { const auto f = inDocuments(); return p.writeWav (f) ? f : File(); };
     content.addAndMakeVisible (saver); saver.setBounds (836, 288, 240, 28); saver.setTooltip ("Saves the last phrase you played where you choose"); saver.onClick = [this] { save(); };
+    content.addAndMakeVisible (help); help.setBounds (822, 9, 48, 25); help.setTooltip ("Opens the manual, a PDF"); help.onClick = [this] { openManual(); };
+    content.addAndMakeVisible (about); about.setBounds (876, 9, 52, 25); about.setTooltip ("What this is"); about.onClick = [this] { card.show(); }; content.addChildComponent (card); card.setBounds (0, 0, width, height);
     setResizable (true, true); getConstrainer()->setFixedAspectRatio ((double) width / height); setResizeLimits (width * 2 / 3, height * 2 / 3, width * 2, height * 2); setSize (width, height); timerCallback(); startTimerHz (30);
 }
 void ReedEditor::timerCallback()
 {
     if (const int n = p.changes; n != seen) { seen = n; bool space = false; for (auto* c : cards) c->refresh(); for (int i = 0; i < ReedProcessor::stores; ++i) space |= ! p.kept (i); keeper.setEnabled (space); }
     const bool any = p.recorder.any(); again.setEnabled (any); saver.setEnabled (any); handle.setEnabled (any); handle.setAlpha (any ? 1.0f : 0.55f); again.setButtonText (p.replaying ? "Stop" : "Play again");
-    instrument.look(); const float dB = Decibels::gainToDecibels (p.level.load(), -50.0f); const int now = roundToInt (116 * jlimit (0.0f, 1.0f, (dB + 50) / 50)); const auto say = p.breath < 0.01f && p.value ("blow") != 1 ? String ("To blow, push up the modulation wheel or drag along the mouthpiece") : p.value ("blow") == 1 ? String ("Blown by how hard the keys are struck") : "Breath " + String (roundToInt (100 * p.breath.load())) + "%";
+    instrument.look(); const float dB = Decibels::gainToDecibels (p.level.load(), -50.0f); const int now = roundToInt (116 * jlimit (0.0f, 1.0f, (dB + 50) / 50)); const auto say = p.breath < 0.01f && p.value ("blow") != 1 ? String (String (reminder)) : p.value ("blow") == 1 ? String ("Blown by how hard the keys are struck") : "Breath " + String (roundToInt (100 * p.breath.load())) + "%";
     if (now != bar || say != said) { bar = now; said = say; repaint (0, 0, getWidth(), getHeight() * Instrument::top / height); }
 }
 void ReedEditor::paint (Graphics& g)
 {
     g.addTransform (AffineTransform::scale ((float) getWidth() / width)); g.setImageResamplingQuality (Graphics::mediumResamplingQuality); backdrop.draw (g, 0);
-    g.setFont (art::face (18.5f, true)); art::gold (g, "Blown Reed", { 30, 6, 170, 30 }, Justification::centredLeft); g.setFont (art::face (12, false, true)); art::gold (g, said, { 482, 7, 446, 28 }, Justification::centredLeft); g.setColour (bar > 108 ? Colour (0xffe04a30) : Colour (0xffe2a03c)); if (bar > 0) g.fillRoundedRectangle (942.0f, 19.0f, (float) bar, 5.0f, 2);
+    g.setFont (art::face (18.5f, true)); art::gold (g, "Blown Reed", { 30, 6, 170, 30 }, Justification::centredLeft); g.setFont (art::face (12, false, true)); art::gold (g, said, { 482, 7, 332, 28 }, Justification::centredLeft); g.setColour (bar > 108 ? Colour (0xffe04a30) : Colour (0xffe2a03c)); if (bar > 0) g.fillRoundedRectangle (942.0f, 19.0f, (float) bar, 5.0f, 2);
     g.setFont (art::face (12.5f, true)); for (auto& x : groups) art::engraved (g, x.title, x.area.toFloat().withTrimmedLeft (22).withTrimmedTop (4).withHeight (18), Justification::centredLeft);
     g.setFont (art::face (11)); for (auto& c : controls) if (c.label.isNotEmpty()) { const auto r = c.part->getBounds().toFloat(); art::engraved (g, c.label, { r.getX() - (c.slider ? 6.0f : -2.0f), r.getY() - (c.slider ? 14.0f : 17.0f), r.getWidth() + 12, 15 }, c.slider ? Justification::centred : Justification::centredLeft); }
 }

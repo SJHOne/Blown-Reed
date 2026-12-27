@@ -1,6 +1,6 @@
 # Blown Reed (VST3)
 
-**Status:** 0.1.0 built and installed with a plain window, 2026-12-26; Stephen has tried it and likes the sound. He likes the rendered window too. Cards, Play again and Drag as WAV are in. Next: Help, About and the manual.. **From:** Stephen. Takes in `E:\Claude\Ideas\filtered-reed-vst3.md`.
+**Status:** 0.1.0 built and installed with a plain window, 2026-12-26; Stephen has tried it and likes the sound. He likes the rendered window too. Cards, Play again and Drag as WAV are in. Help, About and the manual are in. Next: Stephen tries them; a README and a release only when he asks. **From:** Stephen. Takes in `E:\Claude\Ideas\filtered-reed-vst3.md`.
 
 A vintage button melodica as the starting point, played from a MIDI keyboard, with the **modulation wheel as the breath**. Then the stranger uses: plate, ring modulator, tape echo, and the bass filtered away as in *Blue Veils and Golden Sands*.
 
@@ -23,6 +23,8 @@ A vintage button melodica as the starting point, played from a MIDI keyboard, wi
 ## Decided in building
 - A phrase begins with the first key after a pause and ends when no key has been down for two seconds; three minutes at most. It is kept as notes, breath and bends, and made into sound with the settings as they are at the time of the export. It is not saved with the song; the cards are.
 - A card brings its sound back in silence. Play again plays the last phrase with it.
+- The About card is a tribute to Delia Derbyshire, agreed with Stephen. Its source is the Radio Scotland interview on WikiDelia. It says plainly that hers were square waves, not a reed.
+- The manual: `plugin_tests picture build/checks/window.png 3 2`, then `manual/build.py build/checks`, then build again, which copies the PDF into the plugin.
 - The drone plays its own note and chord, and blows itself. It starts when it is switched on or, after a preset or song is loaded, at the first key. It ends with its switch or when the song stops. Keys below a split can play it instead. (The first version had only the split, so Stephen heard no drone.)
 - The three reeds have different waveforms, all guessed: soprano thin, alto round, bass buzzing and an octave down. (At first they differed only in the box's resonances, which could not be heard.) Tests now compare them, plain and filtered.
 - The instrument in the window is red, at Stephen's request.

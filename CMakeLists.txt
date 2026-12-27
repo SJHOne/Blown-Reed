@@ -42,6 +42,14 @@ if(REED_BUILD_PLUGIN)
   target_compile_definitions(BlownReed PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
   target_link_libraries(BlownReed PRIVATE reed_dsp artwork juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
+  # The manual goes with each, for the Help button. A target of its own, so that a new manual is copied even when nothing else has changed.
+  set(REED_MANUAL "${CMAKE_CURRENT_SOURCE_DIR}/manual/Blown Reed Manual.pdf")
+  add_custom_target(reed_manual ALL
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:BlownReed_VST3>/../Resources"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${REED_MANUAL}" "$<TARGET_FILE_DIR:BlownReed_VST3>/../Resources/Blown Reed Manual.pdf"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${REED_MANUAL}" "$<TARGET_FILE_DIR:BlownReed_Standalone>" VERBATIM)
+  add_dependencies(reed_manual BlownReed_VST3 BlownReed_Standalone)
+
   juce_add_console_app(plugin_tests PRODUCT_NAME "plugin_tests")
   target_sources(plugin_tests PRIVATE tests/plugin_tests.cpp)
   target_link_libraries(plugin_tests PRIVATE BlownReed reed_dsp artwork juce::juce_audio_utils)
