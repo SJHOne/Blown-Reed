@@ -56,7 +56,7 @@ struct Voice
     bool sounding() const { return note >= 0 && (down || latched || air > 1e-4); }
     void start (int n, double velocity, bool isLow, double rate, double speak)
     {
-        if (n != note) { phase = 0; air = 0; } note = n; down = true; latched = fixed = false; low = isLow; strength = velocity; age = 0; base = hertz (n);
+        if (n != note || air < 1e-4) { phase = 0; air = 0; } note = n; down = true; latched = fixed = false; low = isLow; strength = velocity; age = 0; base = hertz (n);
         slowness = 0.028 * std::pow (440 / base, 0.7) * speak; up = towards (slowness, rate); fall = towards (0.035, rate); easeWander = towards (0.1, rate / 16);
     }
     /** Every 16 samples. */

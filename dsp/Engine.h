@@ -45,6 +45,7 @@ public:
 
     Pair next (const Settings& s)
     {
+        if (fresh) breath = s.breath;                       // an export begins with the wheel where it was
         if (tick == 0) control (s);
         tick = (tick + 1) % 16;
         breath += easeBreath * (s.breath - breath); const double shake = 1 + s.tremble * std::min (1.0, 1.5 * wind) * std::sin (2 * pi * trembleAt); trembleAt += s.trembleRate / rate; trembleAt -= std::floor (trembleAt);

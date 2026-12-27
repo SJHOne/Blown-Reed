@@ -64,6 +64,13 @@ public:
         const juce::Point<float> c ((float) x + (float) w / 2, (float) y + (float) h / 2); for (int m = 0; m <= 10; ++m) { const float a = a0 + (a1 - a0) * (float) m / 10; g.setColour (juce::Colour (0xff15171a)); g.drawLine ({ c.getPointOnCircumference (22.5f, a), c.getPointOnCircumference (m % 5 == 0 ? 26.5f : 25.0f, a) }, 1.2f); }
         knob (g, c, 18.5f, a0 + (a1 - a0) * at); if (s.hasKeyboardFocus (false)) { g.setColour (red); g.drawEllipse (juce::Rectangle<float> (43, 43).withCentre (c), 1); }
     }
+    void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) override
+    {
+        // The ivory itself is in the picture. Pressed, it goes into its own shadow.
+        const auto r = b.getLocalBounds().toFloat().reduced (0.5f); if (down) { g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.62f), r.getTopLeft(), juce::Colours::black.withAlpha (0.12f), { r.getX() + 3, r.getY() + 11 }, false)); g.fillRoundedRectangle (r, 3); } else if (over) { g.setColour (juce::Colours::white.withAlpha (0.18f)); g.fillRoundedRectangle (r, 3); }
+        if (b.hasKeyboardFocus (false)) { g.setColour (juce::Colour (0xff8a5a20)); g.drawRoundedRectangle (r.reduced (3), 2, 1); }
+    }
+    void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool down) override { g.setFont (face (12.5f)); g.setColour (ink.withAlpha (b.isEnabled() ? 1.0f : 0.4f)); g.drawText (b.getButtonText(), b.getLocalBounds().translated (0, down ? 1 : 0), juce::Justification::centred); }
     void drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bool, bool) override
     {
         const float h = (float) b.getHeight(); g.setOpacity (1); g.setImageResamplingQuality (juce::Graphics::highResamplingQuality); g.drawImage (b.getToggleState() ? picture (artdata::on_png, artdata::on_pngSize) : picture (artdata::off_png, artdata::off_pngSize), juce::Rectangle<float> (60, 60).withCentre ({ 24, h / 2 }));

@@ -1,6 +1,6 @@
 # Blown Reed (VST3)
 
-**Status:** 0.1.0 built and installed with a plain window, 2026-12-26; Stephen has tried it and likes the sound. He likes the rendered window too. Next: cards and Drag as WAV, then Help, About and the manual.. **From:** Stephen. Takes in `E:\Claude\Ideas\filtered-reed-vst3.md`.
+**Status:** 0.1.0 built and installed with a plain window, 2026-12-26; Stephen has tried it and likes the sound. He likes the rendered window too. Cards, Play again and Drag as WAV are in. Next: Help, About and the manual.. **From:** Stephen. Takes in `E:\Claude\Ideas\filtered-reed-vst3.md`.
 
 A vintage button melodica as the starting point, played from a MIDI keyboard, with the **modulation wheel as the breath**. Then the stranger uses: plate, ring modulator, tape echo, and the bass filtered away as in *Blue Veils and Golden Sands*.
 
@@ -18,8 +18,11 @@ A vintage button melodica as the starting point, played from a MIDI keyboard, wi
 ## Decided by Stephen, 2026-12-26
 - The filtering is important; "Bass filtered away" and "All together" are the sounds to aim for.
 - The ring modulator is less musical by itself, but stays because "All together" uses it. It works on the drone unless told otherwise.
+- Drag as WAV exports the last phrase played, breath and all, as Stephen agreed.
 
 ## Decided in building
+- A phrase begins with the first key after a pause and ends when no key has been down for two seconds; three minutes at most. It is kept as notes, breath and bends, and made into sound with the settings as they are at the time of the export. It is not saved with the song; the cards are.
+- A card brings its sound back in silence. Play again plays the last phrase with it.
 - The drone plays its own note and chord, and blows itself. It starts when it is switched on or, after a preset or song is loaded, at the first key. It ends with its switch or when the song stops. Keys below a split can play it instead. (The first version had only the split, so Stephen heard no drone.)
 - The three reeds have different waveforms, all guessed: soprano thin, alto round, bass buzzing and an octave down. (At first they differed only in the box's resonances, which could not be heard.) Tests now compare them, plain and filtered.
 - The instrument in the window is red, at Stephen's request.

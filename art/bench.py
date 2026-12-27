@@ -3,13 +3,13 @@ blender -b --factory-startup -P art/bench.py -- output_folder [quick] [window|pr
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tools import *
 import random
-# The window's own measure: 1100 x 628, y downwards. A unit here is 100 of those. plugin/Editor.cpp uses the same places.
-W, H = 1100, 628
+# The window's own measure: 1100 x 706, y downwards. A unit here is 100 of those. plugin/Editor.cpp uses the same places.
+W, H = 1100, 706
 X = lambda x: (x - W / 2) / 100
 Y = lambda y: (H / 2 - y) / 100
 at = lambda x, y, z=0: (X(x), Y(y), z)
 def box(x, y, w, h, r=2): return rounded(X(x), Y(y + h), X(x + w), Y(y), r / 100)
-PANELS = [(14, 248, 560, 118), (582, 248, 504, 118), (14, 374, 720, 118), (742, 374, 344, 118), (14, 500, 800, 118), (822, 500, 264, 118)]
+PANELS = [(14, 326, 560, 118), (582, 326, 504, 118), (14, 452, 720, 118), (742, 452, 344, 118), (14, 578, 800, 118), (822, 578, 264, 118)]
 TABLE = (44, 240)
 FIRST, STEP = 268, 55                                        # the middle of the lowest natural, and the way to the next
 def buttons():
@@ -79,6 +79,8 @@ def bench(pressed=False):
             for v in (y + 9, y + h - 9): screw(u, v, F + .06, .045)
     def frame(x, y, w, h, z, r=3, m=2): flat("frame", [box(x - m, y - m, w + 2 * m, h + 2 * m, r + m), box(x, y, w, h, r)], z + .012, .03, .008, brass); flat("dark", [box(x, y, w, h, r)], z + .002, .006, .001, slot)
     frame(212, 9, 250, 24, .30); frame(940, 17, 120, 9, .30)
+    ivory = worn(material("ivory", (.72, .64, .47), .3, coat=.4), .1, 1.2, .88)
+    for x, y, w in ((706, 252, 116), (706, 288, 116), (836, 288, 240)): flat("key", [box(x, y, w, 28, 3)], F + .045, .09, .018, ivory)
     for x, y in ((14, 21), (1086, 21)): screw(x, y, .30, .055, brass)
     melodica(pressed)
 
