@@ -1,3 +1,5 @@
+**New in 0.1.2:** the maker's name is now Radiophonic Instruments, the same for the whole family, so that your music program can list them together. It sounds the same as before, and your songs will find it as usual.
+
 **New in 0.1.1:** a neater About card. It sounds the same as before.
 
 A button melodica blown by the modulation wheel, with filters to take the bass away, as Delia Derbyshire did with square waves for *Blue Veils and Golden Sands*. A VST3 instrument for 64-bit Windows.
