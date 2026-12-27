@@ -1,6 +1,6 @@
 # Blown Reed (VST3)
 
-**Status:** 0.1.0 built and installed with a plain window, 2026-12-26; Stephen has tried it and likes the sound. He likes the rendered window too. Cards, Play again and Drag as WAV are in. Help, About and the manual are in. Next: Stephen tries them; a README and a release only when he asks. **From:** Stephen. Takes in `E:\Claude\Ideas\filtered-reed-vst3.md`.
+**Status:** 0.1.0 built and installed with a plain window, 2026-12-26; Stephen has tried it and likes the sound. He likes the rendered window too. Cards, Play again and Drag as WAV are in. Help, About and the manual are in. Public on GitHub, with a release and a place on the web page, as he asked. **From:** Stephen. Takes in `E:\Claude\Ideas\filtered-reed-vst3.md`.
 
 A vintage button melodica as the starting point, played from a MIDI keyboard, with the **modulation wheel as the breath**. Then the stranger uses: plate, ring modulator, tape echo, and the bass filtered away as in *Blue Veils and Golden Sands*.
 

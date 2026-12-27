@@ -1,0 +1,19 @@
+BLOWN REED
+A VST3 instrument for 64-bit Windows 10 or later.
+
+TO INSTALL
+1. Close your music program.
+2. Copy the "Blown Reed.vst3" folder into this one, making it if it is not there:
+     %LOCALAPPDATA%\Programs\Common\VST3
+   (Paste that line into the address bar of File Explorer.)
+3. Start your music program. If the plugin is not listed, scan for plugins again.
+
+The manual is "Blown Reed Manual.pdf", beside this file. The Help button opens it too.
+
+TO BEGIN, hold down a key and push up the modulation wheel: the wheel is the breath.
+With no wheel, set "Blown By" to "Key velocity". Then choose "Bass filtered away" from the list at the top.
+
+LICENCE
+Copyright (C) 2026 Stephen Hobley. Free software, with no warranty, under the GNU Affero General Public License, version 3: see LICENSE.txt and NOTICE.txt.
+
+An independent tribute to Delia Derbyshire, not made or endorsed by the BBC.

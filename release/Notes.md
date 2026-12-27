@@ -1,0 +1,15 @@
+The first release: a button melodica blown by the modulation wheel, with filters to take the bass away, as Delia Derbyshire did with square waves for *Blue Veils and Golden Sands*. A VST3 instrument for 64-bit Windows.
+
+- The wheel is the breath, louder and brighter together. Key velocity can blow instead
+- Three reeds: soprano, alto, and bass an octave down. They were set by ear, not measured from a real melodica
+- Four filters in a row, each with its own switch
+- A drone that blows itself, with a ring modulator
+- Tape echo and plate
+- Eight cards to keep sounds on, and WAV files to drag away
+- No recordings are used: every sound is calculated
+
+**To install:** download the zip and copy the `.vst3` folder to `%LOCALAPPDATA%\Programs\Common\VST3`. `Read me.txt` has the details, and the manual is beside it. The plugin is not digitally signed.
+
+**An early version.** It passes its automatic tests and pluginval at its strictest level, but has had little use in real projects. Please report anything odd under Issues.
+
+**Licence:** free software under the GNU AGPL, version 3. An independent tribute, not made or endorsed by the BBC.
