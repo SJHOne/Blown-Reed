@@ -1,32 +1,72 @@
 #include "Editor.h"
 using namespace juce;
-static const Colour shell (0xffb5202a), cream (0xfff1e8cf), ink (0xff24302d), red (0xffb8402f);
-static bool sharp (int n) { return MidiMessage::isMidiNoteBlack (n); }
 
-Rectangle<float> Instrument::mouth() const { return { 0, 30, 150, 76 }; }
-Rectangle<float> Instrument::button (int note) const { int white = 0; for (int n = lowest; n < note; ++n) white += ! sharp (n); const float x = 190 + 58.0f * (float) white; return sharp (note) ? Rectangle<float> (x - 21, 24, 40, 33) : Rectangle<float> (x, 74, 46, 36); }
+// The instrument.
+Instrument::Instrument (ReedProcessor& q) : p (q) { setTitle ("Melodica"); setTooltip ("Press a button to play it. Drag along the mouthpiece to blow, as the modulation wheel does"); }
+Rectangle<float> Instrument::button (int note) const { int white = 0; for (int n = lowest; n < note; ++n) white += ! MidiMessage::isMidiNoteBlack (n); const bool sharp = MidiMessage::isMidiNoteBlack (note); return Rectangle<float> (sharp ? 35.0f : 41.0f, 36).withCentre ({ 268 + 55 * ((float) white - (sharp ? 0.5f : 0.0f)), (sharp ? 111.0f : 170.0f) - top }); }
+int Instrument::noteAt (Point<float> at) const { for (int k = lowest; k <= highest; ++k) if (button (k).expanded (5).contains (at)) return k; return -1; }
+void Instrument::look()
+{
+    const float b = p.breath, w = p.blowing; bool changed = std::abs (b - shown) > 0.002f || std::abs (w - blown) > 0.02f; for (int n = lowest; n <= highest; ++n) if (const bool on = p.lit[(size_t) n]; on != down[(size_t) (n - lowest)]) { down[(size_t) (n - lowest)] = on; changed = true; }
+    if (changed) { shown = b; blown = w; repaint(); }
+}
 void Instrument::paint (Graphics& g)
 {
-    const auto body = Rectangle<float> (140, 6, (float) getWidth() - 142, 122); g.setColour (Colours::black.withAlpha (0.18f)); g.fillRoundedRectangle (body.translated (0, 5), 16); g.setColour (cream.darker (0.12f)); g.fillRoundedRectangle (body.withTrimmedTop (8).translated (0, 5), 16); g.setGradientFill (ColourGradient (shell.brighter (0.2f), 0, body.getY(), shell.darker (0.25f), 0, body.getBottom(), false)); g.fillRoundedRectangle (body, 16); g.setColour (Colours::white.withAlpha (0.35f)); g.drawLine (body.getX() + 16, body.getY() + 4, body.getRight() - 16, body.getY() + 4, 2);
-    const auto m = mouth(); Path t; t.startNewSubPath (m.getX(), m.getCentreY() - 16); t.lineTo (m.getX() + 70, m.getCentreY() - 24); t.lineTo (m.getRight(), m.getY()); t.lineTo (m.getRight(), m.getBottom()); t.lineTo (m.getX() + 70, m.getCentreY() + 24); t.lineTo (m.getX(), m.getCentreY() + 16); t.closeSubPath(); g.setColour (cream); g.fillPath (t); { Graphics::ScopedSaveState s (g); g.reduceClipRegion (t); g.setColour (red.withAlpha (0.55f)); g.fillRect (m.withWidth (m.getWidth() * jlimit (0.0f, 1.0f, p.breath.load()))); } g.setColour (ink.withAlpha (0.6f)); g.strokePath (t, PathStrokeType (1.2f)); g.setColour (ink); g.setFont (FontOptions (13.0f, Font::bold)); g.drawText ("Breath " + String (roundToInt (100 * p.breath.load())) + "%", m.withTrimmedLeft (18), Justification::centred);
-    for (int n = lowest; n <= highest; ++n) { const bool on = p.lit[(size_t) n]; auto r = button (n); g.setColour (Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (r.expanded (3), 9); if (on) r.translate (0, 2); const auto c = sharp (n) ? Colour (0xff1b1b1d) : cream; g.setGradientFill (ColourGradient (c.brighter (0.2f), 0, r.getY(), c.darker (0.15f), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 5); if (on) { g.setColour (red.withAlpha (0.35f + 0.6f * jmin (1.0f, p.blowing.load()))); g.fillRoundedRectangle (r.reduced (4), 4); } if (n % 12 == 0) { g.setColour (ink); g.setFont (FontOptions (12.0f)); g.drawText (MidiMessage::getMidiNoteName (n, true, true, 3), r, Justification::centred); } }
-    if (p.breath < 0.01f && p.value ("blow") != 1) { g.setColour (Colours::white); g.setFont (FontOptions (13.0f, Font::bold)); g.drawText ("Push the modulation wheel up to blow, or drag along the mouthpiece", Rectangle<float> (400, 111, 620, 16), Justification::centredRight); }
+    // A button that is down is cut from the other picture, and the reed below it warms with the breath.
+    for (int n = lowest; n <= highest; ++n) if (down[(size_t) (n - lowest)]) { const auto r = button (n); { Graphics::ScopedSaveState s (g); g.reduceClipRegion (r.expanded (5.5f).toNearestInt()); pressed.draw (g, 1); } Path p1; p1.addRoundedRectangle (r.reduced (3), 5); g.setGradientFill (ColourGradient (Colour (0xffff8a30).withAlpha (0.7f * jmin (1.0f, jmax (0.0f, blown))), r.getCentre(), Colour (0x00ff8a30), r.getCentre().translated (24, 0), true)); g.fillPath (p1); }
+    const auto m = mouth().withSizeKeepingCentre (mouth().getWidth(), 6); g.setColour (Colours::white.withAlpha (0.5f)); g.fillRoundedRectangle (m.translated (0, 0.8f).expanded (1), 4); g.setColour (Colour (0xff2a211a)); g.fillRoundedRectangle (m.expanded (1), 4); if (shown > 0.005f) { g.setColour (Colour (0xffe2542c)); g.fillRoundedRectangle (m.withWidth (jmax (5.0f, m.getWidth() * jmin (1.0f, shown))), 3); }
+    const float x = m.getX() + m.getWidth() * jlimit (0.0f, 1.0f, shown); g.setColour (Colours::black.withAlpha (0.3f)); g.fillEllipse (Rectangle<float> (14, 14).withCentre ({ x + 1, m.getCentreY() + 2 })); g.setColour (art::cream); g.fillEllipse (Rectangle<float> (13, 13).withCentre ({ x, m.getCentreY() })); g.setColour (art::red); g.drawEllipse (Rectangle<float> (13, 13).withCentre ({ x, m.getCentreY() }), 1.6f);
 }
+void Instrument::mouseMove (const MouseEvent& e) { setMouseCursor (mouth().expanded (12, 6).contains (e.position) ? MouseCursor::LeftRightResizeCursor : noteAt (e.position) >= 0 ? MouseCursor::PointingHandCursor : MouseCursor::NormalCursor); }
 void Instrument::mouseDrag (const MouseEvent& e)
 {
-    const auto at = e.position; if (held < 0 && mouth().contains (e.mouseDownPosition)) { p.breath = jlimit (0.0f, 1.0f, (at.x - mouth().getX()) / mouth().getWidth()); repaint(); return; }
-    int n = -1; for (int k = lowest; k <= highest; ++k) if (button (k).expanded (3).contains (at)) n = k; if (n == held) return; if (held >= 0) p.keys.noteOff (1, held, 0); held = n; if (n >= 0) p.keys.noteOn (1, n, 0.8f);
+    if (held < 0 && mouth().expanded (12, 6).contains (e.mouseDownPosition)) { p.breath = jlimit (0.0f, 1.0f, (e.position.x - mouth().getX()) / mouth().getWidth()); look(); return; }
+    const int n = noteAt (e.position); if (n == held) return; if (held >= 0) p.keys.noteOff (1, held, 0); held = n; if (n >= 0) p.keys.noteOn (1, n, 0.8f);
 }
 void Instrument::mouseUp (const MouseEvent&) { if (held >= 0) p.keys.noteOff (1, held, 0); held = -1; }
 
-ReedEditor::ReedEditor (ReedProcessor& q) : AudioProcessorEditor (q), p (q), instrument (q), panel (q.state, {
-    { "Reed and breath", 0, 0, 9, { "reed", "blow", "speak", "hiss", "unsteady", "tremble", "tremblerate" } }, { "Plate", 9, 0, 5, { "plate", "platetime", "platemuch", "output" } },
-    { "Filters, one after another", 0, 1, 14, { "filter1", "filter2", "filter3", "filter4", "lowcut", "spread", "peak", "opens", "follow", "top", "highcut" } },
-    { "Drone", 0, 2, 14, { "drone", "dronefrom", "dronenote", "chord", "split", "hold", "droneby", "dronebreath", "swell", "dronelevel" } }, { "Ring modulator", 8, 3, 6, { "ring", "ringon", "ringhz", "ringmuch" } },
-    { "Tape echo", 0, 3, 8, { "echo", "echosync", "echotime", "again", "echomuch", "drive" } } }, ink, red, Colour (0x90fffaf0))
+// The controls.
+void ReedEditor::common (Component& c, SettableTooltipClient& t, const char* id, const char* tip) { c.setTitle (p.state.getParameter (id)->getName (64)); t.setTooltip (tip); content.addAndMakeVisible (c); }
+void ReedEditor::knob (int x, int y, const char* id, const char* text, const char* tip)
 {
-    addAndMakeVisible (all); all.addAndMakeVisible (instrument); all.addAndMakeVisible (panel); all.addAndMakeVisible (list); all.setInterceptsMouseClicks (false, true); list.setTextWhenNothingSelected ("Presets"); list.setTitle ("Presets"); list.setLookAndFeel (&panel.look); int i = 0; for (auto& s : p.presets()) list.addItem (s.name, ++i); list.onChange = [this] { p.usePreset (list.getSelectedId() - 1); };
-    setResizable (true, true); getConstrainer()->setFixedAspectRatio ((double) width / height); setResizeLimits (width * 2 / 3, height * 2 / 3, width * 2, height * 2); setSize (width, height); startTimerHz (30);
+    Control c; auto* q = p.state.getParameter (id); auto s = std::make_unique<Slider> (Slider::RotaryHorizontalVerticalDrag, Slider::TextBoxBelow); s->setTextBoxStyle (Slider::TextBoxBelow, false, 66, 15); s->setColour (Slider::textBoxTextColourId, Colour (0xff15171a)); s->setColour (Slider::textBoxOutlineColourId, Colours::transparentBlack); s->setBounds (x - 33, y + 34, 66, 73); common (*s, *s, id, tip); c.slider = std::make_unique<State::SliderAttachment> (p.state, id, *s);
+    if (const auto unit = q->getLabel(); unit == "c/s" || unit == "ms" || unit == "dB" || unit == "s") s->setTextValueSuffix (" " + unit); s->setDoubleClickReturnValue (true, q->convertFrom0to1 (q->getDefaultValue())); c.label = text; c.part = std::move (s); add (std::move (c), id);
 }
-void ReedEditor::paint (Graphics& g) { g.fillAll (Colour (0xffd9cdb2)); g.addTransform (AffineTransform::scale ((float) getWidth() / width)); g.setColour (ink); g.setFont (FontOptions (Font::getDefaultSerifFontName(), 26.0f, Font::italic)); g.drawText ("Blown Reed", 20, 662, 300, 34, Justification::left); }
-void ReedEditor::resized() { all.setTransform (AffineTransform::scale ((float) getWidth() / width)); all.setBounds (0, 0, width, height); instrument.setBounds (16, 8, width - 32, 136); panel.setBounds (18, 152, 14 * Panel::wide, 4 * (Panel::head + Panel::tall + Panel::gap)); list.setBounds (774, 666, 300, 28); }
+void ReedEditor::lever (int x, int y, int w, const char* id, const char* text, const char* tip) { Control c; auto b = std::make_unique<ToggleButton> (text); b->setBounds (x - 9, y - 6, w + 9, 46); common (*b, *b, id, tip); c.button = std::make_unique<State::ButtonAttachment> (p.state, id, *b); c.part = std::move (b); add (std::move (c), id); }
+void ReedEditor::choice (int x, int y, int w, const char* id, const char* text, const char* tip) { Control c; auto b = std::make_unique<ComboBox>(); b->addItemList (dynamic_cast<AudioParameterChoice*> (p.state.getParameter (id))->choices, 1); b->setBounds (x, y, w, 24); common (*b, *b, id, tip); c.box = std::make_unique<State::ComboBoxAttachment> (p.state, id, *b); c.label = text; c.part = std::move (b); add (std::move (c), id); }
+
+ReedEditor::ReedEditor (ReedProcessor& q) : AudioProcessorEditor (q), instrument (q), p (q)
+{
+    setLookAndFeel (&style); addAndMakeVisible (content); content.setInterceptsMouseClicks (false, true); content.addAndMakeVisible (instrument); instrument.setBounds (0, Instrument::top, width, Instrument::high);
+    presets.getProperties().set ("framed", true); { int i = 0; for (auto& s : p.presets()) presets.addItem (s.name, ++i); } presets.setTextWhenNothingSelected ("Choose a sound"); presets.setTitle ("Presets"); content.addAndMakeVisible (presets); presets.setBounds (212, 9, 250, 24); presets.onChange = [this] { p.usePreset (presets.getSelectedItemIndex()); };
+    struct K { int x; const char *id, *name, *help; }; const auto row = [this] (int y, std::initializer_list<K> l) { for (auto& k : l) knob (k.x, y, k.id, k.name, k.help); };
+
+    int y = 248; groups.push_back ({ "Reed and breath", { 14, y, 560, 118 } }); choice (28, y + 32, 146, "reed", "", "Soprano is thin, alto is round, and bass buzzes, an octave below the key"); choice (28, y + 80, 146, "blow", "Blown by", "The modulation wheel or a breath controller; how hard each key is struck; or both together");
+    row (y, { { 224, "speak", "Speaks", "How quickly the reed starts to sound" }, { 297, "hiss", "Breath noise", "How much of the air itself is heard" }, { 370, "unsteady", "Unsteady", "How much the pitch wanders" }, { 443, "tremble", "Tremble", "How much the breath shakes" }, { 516, "tremblerate", "Speed", "How quickly it shakes, times a second" } });
+    groups.push_back ({ "Tape echo", { 582, y, 504, 118 } }); lever (596, y + 24, 62, "echo", "On", "Repeats off tape"); choice (598, y + 80, 126, "echosync", "Step", "In time with the song, or free");
+    row (y, { { 782, "echotime", "Time", "When it is free: the time between repeats" }, { 868, "again", "Repeats", "How much goes round again" }, { 954, "echomuch", "Amount", "How loud the repeats are" }, { 1040, "drive", "Drive", "How far the tape is recorded too loud" } });
+
+    y = 374; groups.push_back ({ "Filters, one after another", { 14, y, 720, 118 } }); { const char *ids[] { "filter1", "filter2", "filter3", "filter4" }, *names[] { "1", "2", "3", "4" }; for (int i = 0; i < 4; ++i) lever (28 + 66 * (i % 2), y + 24 + 44 * (i / 2), 58, ids[i], names[i], "Each filter takes away more of the bass"); }
+    row (y, { { 202, "lowcut", "Bass cut", "Where the filters begin to take away" }, { 273, "spread", "Spread", "How far apart the four are set" }, { 344, "peak", "Edge", "Makes the first two sing where they cut" }, { 415, "opens", "Breath", "How much blowing harder opens the filters" }, { 486, "follow", "Follow", "How much they move with the keys" } });
+    lever (546, y + 50, 82, "top", "Treble", "A filter for the other end, which takes away treble"); knob (686, y, "highcut", "Treble cut", "Where the treble filter begins to take away");
+    groups.push_back ({ "Plate", { 742, y, 344, 118 } }); lever (756, y + 50, 62, "plate", "On", "A big metal plate, for reverberation"); row (y, { { 868, "platetime", "Length", "How long it lasts" }, { 944, "platemuch", "Amount", "How loud it is" }, { 1040, "output", "Output", "Loudness" } });
+
+    y = 500; groups.push_back ({ "Drone", { 14, y, 800, 118 } }); lever (28, y + 24, 66, "drone", "On", "Starts the drone at once. After a preset is chosen it waits for the first key"); lever (28, y + 68, 72, "hold", "Hold", "The drone goes on by itself. Off, it lasts only as long as a key is down");
+    choice (112, y + 32, 132, "dronefrom", "", "It can play notes of its own, or the keys below a chosen one"); choice (112, y + 80, 132, "chord", "Chord", "What it plays when it has its own notes"); choice (410, y + 56, 116, "droneby", "Blown", "By itself, swelling slowly, or by the same breath as the rest");
+    row (y, { { 292, "dronenote", "Note", "The lowest of its own notes" }, { 363, "split", "Keys below", "When it plays from the keys: those below this one" }, { 576, "dronebreath", "Breath", "How hard it is blown, when by itself" }, { 647, "swell", "Swell", "How much that breath comes and goes" }, { 764, "dronelevel", "Level", "How loud it is, against the rest" } });
+    groups.push_back ({ "Ring modulator", { 822, y, 264, 118 } }); lever (836, y + 24, 62, "ring", "On", "Multiplies the sound by another tone"); choice (836, y + 80, 104, "ringon", "Works on", "The drone alone, or everything"); row (y, { { 975, "ringhz", "Pitch", "The other tone" }, { 1045, "ringmuch", "Amount", "How much is changed" } });
+    setResizable (true, true); getConstrainer()->setFixedAspectRatio ((double) width / height); setResizeLimits (width * 2 / 3, height * 2 / 3, width * 2, height * 2); setSize (width, height); timerCallback(); startTimerHz (30);
+}
+void ReedEditor::timerCallback()
+{
+    instrument.look(); const float dB = Decibels::gainToDecibels (p.level.load(), -50.0f); const int now = roundToInt (116 * jlimit (0.0f, 1.0f, (dB + 50) / 50)); const auto say = p.breath < 0.01f && p.value ("blow") != 1 ? String ("To blow, push up the modulation wheel or drag along the mouthpiece") : p.value ("blow") == 1 ? String ("Blown by how hard the keys are struck") : "Breath " + String (roundToInt (100 * p.breath.load())) + "%";
+    if (now != bar || say != said) { bar = now; said = say; repaint (0, 0, getWidth(), getHeight() * Instrument::top / height); }
+}
+void ReedEditor::paint (Graphics& g)
+{
+    g.addTransform (AffineTransform::scale ((float) getWidth() / width)); g.setImageResamplingQuality (Graphics::mediumResamplingQuality); backdrop.draw (g, 0);
+    g.setFont (art::face (18.5f, true)); art::gold (g, "Blown Reed", { 30, 6, 170, 30 }, Justification::centredLeft); g.setFont (art::face (12, false, true)); art::gold (g, said, { 482, 7, 446, 28 }, Justification::centredLeft); g.setColour (bar > 108 ? Colour (0xffe04a30) : Colour (0xffe2a03c)); if (bar > 0) g.fillRoundedRectangle (942.0f, 19.0f, (float) bar, 5.0f, 2);
+    g.setFont (art::face (12.5f, true)); for (auto& x : groups) art::engraved (g, x.title, x.area.toFloat().withTrimmedLeft (22).withTrimmedTop (4).withHeight (18), Justification::centredLeft);
+    g.setFont (art::face (11)); for (auto& c : controls) if (c.label.isNotEmpty()) { const auto r = c.part->getBounds().toFloat(); art::engraved (g, c.label, { r.getX() - (c.slider ? 6.0f : -2.0f), r.getY() - (c.slider ? 14.0f : 17.0f), r.getWidth() + 12, 15 }, c.slider ? Justification::centred : Justification::centredLeft); }
+}
+void ReedEditor::resized() { content.setBounds (0, 0, width, height); content.setTransform (AffineTransform::scale ((float) getWidth() / width)); }

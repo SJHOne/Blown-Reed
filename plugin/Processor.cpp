@@ -46,7 +46,7 @@ void ReedProcessor::processBlock (AudioBuffer<float>& b, MidiBuffer& midi)
         }
         const auto y = engine.next (s); if (r != nullptr) { l[i] = (float) y.left; r[i] = (float) y.right; } else l[i] = (float) (0.5 * (y.left + y.right));
     }
-    midi.clear(); for (int c = 2; c < b.getNumChannels(); ++c) b.clear (c, 0, total); blowing = (float) engine.blowing(); for (int k = 0; k < 128; ++k) lit[(size_t) k] = engine.playing (k);
+    midi.clear(); for (int c = 2; c < b.getNumChannels(); ++c) b.clear (c, 0, total); blowing = (float) engine.blowing(); level = jmax (b.getMagnitude (0, 0, total), level.load() * std::exp (-(float) (total / (0.3 * getSampleRate())))); for (int k = 0; k < 128; ++k) lit[(size_t) k] = engine.playing (k);
 }
 AudioProcessorEditor* ReedProcessor::createEditor() { return new ReedEditor (*this); }
 AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new ReedProcessor(); }

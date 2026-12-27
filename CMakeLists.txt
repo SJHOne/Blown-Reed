@@ -22,6 +22,10 @@ if(REED_BUILD_PLUGIN)
   FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 9.0.7 GIT_SHALLOW ON)
   FetchContent_MakeAvailable(JUCE)
 
+  # Rendered artwork, made by art/bench.py and art/pack.py.
+  file(GLOB REED_IMAGES CONFIGURE_DEPENDS art/images/*)
+  juce_add_binary_data(artwork HEADER_NAME ArtData.h NAMESPACE artdata SOURCES ${REED_IMAGES})
+
   # The codes identify the plugin inside saved songs. Never change them.
   juce_add_plugin(BlownReed
     PRODUCT_NAME "Blown Reed"
@@ -36,10 +40,10 @@ if(REED_BUILD_PLUGIN)
     COPY_PLUGIN_AFTER_BUILD FALSE)
   target_sources(BlownReed PRIVATE plugin/Processor.cpp plugin/Editor.cpp)
   target_compile_definitions(BlownReed PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-  target_link_libraries(BlownReed PRIVATE reed_dsp juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+  target_link_libraries(BlownReed PRIVATE reed_dsp artwork juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
   juce_add_console_app(plugin_tests PRODUCT_NAME "plugin_tests")
   target_sources(plugin_tests PRIVATE tests/plugin_tests.cpp)
-  target_link_libraries(plugin_tests PRIVATE BlownReed reed_dsp juce::juce_audio_utils)
+  target_link_libraries(plugin_tests PRIVATE BlownReed reed_dsp artwork juce::juce_audio_utils)
   add_test(NAME plugin COMMAND plugin_tests)
 endif()
