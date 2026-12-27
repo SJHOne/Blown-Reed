@@ -1,4 +1,6 @@
-The first release: a button melodica blown by the modulation wheel, with filters to take the bass away, as Delia Derbyshire did with square waves for *Blue Veils and Golden Sands*. A VST3 instrument for 64-bit Windows.
+**New in 0.1.1:** a neater About card. It sounds the same as before.
+
+A button melodica blown by the modulation wheel, with filters to take the bass away, as Delia Derbyshire did with square waves for *Blue Veils and Golden Sands*. A VST3 instrument for 64-bit Windows.
 
 - The wheel is the breath, louder and brighter together. Key velocity can blow instead
 - Three reeds: soprano, alto, and bass an octave down. They were set by ear, not measured from a real melodica
