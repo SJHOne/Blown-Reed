@@ -29,7 +29,7 @@ if(REED_BUILD_PLUGIN)
   # The codes identify the plugin inside saved songs. Never change them.
   juce_add_plugin(BlownReed
     PRODUCT_NAME "Blown Reed"
-    COMPANY_NAME "Blown Reed Project"
+    COMPANY_NAME "Radiophonic Instruments"     # shared by all of them, so that hosts can list them together
     BUNDLE_ID "local.blownreed.plugin"
     PLUGIN_MANUFACTURER_CODE Hbrd
     PLUGIN_CODE Brd1
